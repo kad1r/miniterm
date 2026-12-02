@@ -101,6 +101,9 @@ where it left off when you come back.
 - **Dark and light themes**; toggle at the bottom of the sidebar, remembered
   between runs. Every terminal palette follows the switch live, without tearing
   down the running shells
+- **See-through window**: lower the window opacity and the desktop shows through
+  the sidebar and the terminals, optionally blurred — see
+  [Settings → Appearance](#settings)
 - Turkish and English; picked from the system language on first run, changed
   under Settings → Appearance
 - **Its own title bar** instead of the stock Windows one: a slim strip in the
@@ -266,6 +269,20 @@ shell. Shells are discovered by scanning the disk; no need to type a path.
 
 **Appearance** — language and font scale. The scale grows the interface and open
 terminals together; boxes and spacing stay fixed.
+
+**Window opacity** runs from 30% to 100%. Below 100% the window turns see-through:
+the sidebar, the terminals and the background let the desktop show, while
+dialogs, menus and input fields stay solid so they remain readable. The
+**background effect** decides what is seen behind it:
+
+- **Blur** (Acrylic) — whatever is behind the window, blurred
+- **Mica** — a soft tint taken from the wallpaper; lighter on the GPU
+- **None** — plain see-through, no blur
+
+At 100% no effect is applied, so the default look and speed do not change. Blur
+and Mica need Windows' **Transparency effects** switch (Settings →
+Personalization → Colors). When it is off, Windows would draw them as flat grey,
+so miniterm falls back to plain see-through and says where the switch is.
 
 The **sidebar font** has two pickers: one for its text and a monospace one for
 its figures (version, pomodoro time, counters). Each lists 20 popular Google

@@ -104,6 +104,9 @@ döndüğünüzde çıktı olduğu yerden sürer.
 - **Koyu ve açık tema**; kenar çubuğunun altındaki anahtardan geçilir, açılışlar
   arasında hatırlanır. Her terminal paleti anahtarı canlı izler, çalışan kabuklar
   yıkılmadan
+- **Şeffaf pencere**: pencere opaklığını düşürünce masaüstü kenar çubuğunun ve
+  terminallerin arkasından görünür, istenirse bulanık — bkz.
+  [Ayarlar → Görünüm](#ayarlar)
 - Türkçe ve İngilizce; ilk açılışta sistem diline göre seçilir, Ayarlar →
   Görünüm'den değiştirilir
 - Standart Windows başlık çubuğu yerine **kendi başlık çubuğu**: kenar çubuğuyla
@@ -268,6 +271,20 @@ Kabuklar diskten taranarak bulunur, elle yol girmek gerekmez.
 
 **Görünüm** — dil ve yazı ölçeği. Ölçek arayüzü ve açık terminalleri birlikte
 büyütür; kutular ve boşluklar sabit kalır.
+
+**Pencere opaklığı** %30 ile %100 arasında ayarlanır. %100'ün altında pencere
+şeffaflaşır: kenar çubuğu, terminaller ve arka plan masaüstünü gösterir; diyaloglar,
+menüler ve giriş alanları okunabilir kalsın diye opak kalır. Arkada ne görüneceğini
+**arka plan efekti** belirler:
+
+- **Bulanık** (Acrylic) — pencerenin arkasındaki her şey, bulanıklaştırılmış
+- **Mica** — duvar kağıdından alınan yumuşak bir renk tonu; GPU'ya daha hafif
+- **Yok** — bulanıklık olmadan düz şeffaflık
+
+%100'de hiçbir efekt uygulanmaz, yani varsayılan görünüm ve hız değişmez. Bulanık
+ve Mica için Windows'taki **Saydamlık efektleri** anahtarının açık olması gerekir
+(Ayarlar → Kişiselleştirme → Renkler). Kapalıysa Windows bunları düz gri çizer;
+miniterm bu durumda düz şeffaflığa geçer ve anahtarın nerede olduğunu söyler.
 
 **Kenar çubuğu fontu** için iki seçici var: biri yazılar, diğeri rakamlar (sürüm,
 pomodoro süresi, sayaçlar) için monospace. Her ikisi de 20 popüler Google Fonts

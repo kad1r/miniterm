@@ -7,6 +7,21 @@ version matches the running build, so it is also what `gh release create --notes
 should be pointed at. Keep the format — `## <version> — <date>`, `### section`,
 `- bullet`, plain paragraphs, `**bold**` and `` `code` `` inline. Nothing else is rendered.
 
+## 0.17.0 — 2026-12-02
+
+### New
+
+- **See-through window.** Settings → Appearance has a **Window opacity** slider
+  (30–100%). Below 100% the desktop shows through the sidebar and the terminals;
+  dialogs, menus and inputs stay solid so they remain readable.
+- **Background effect.** Choose **Blur** (Acrylic: whatever is behind the window,
+  blurred), **Mica** (a soft tint from your wallpaper) or **None** (plain
+  see-through). At 100% opacity no effect is applied, so the default look and
+  speed are unchanged.
+- **A note when Windows blocks it.** Blur and Mica need Windows' **Transparency
+  effects** switch. When it is off they would show as flat grey, so miniterm
+  turns them off, uses plain see-through instead and tells you where the switch is.
+
 ## 0.16.2 — 2026-11-24
 
 ### Fixes

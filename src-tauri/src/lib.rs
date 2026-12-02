@@ -104,6 +104,7 @@ pub fn run() {
             commands::set_window_chrome,
             commands::prompt_history,
             commands::system_fonts,
+            commands::system_transparency,
         ])
         .run(tauri::generate_context!())
         .expect("error while running miniterm");

@@ -11,6 +11,7 @@
   import { applyFontAction, fontScale, initFontScale } from "./store/font.svelte"
   import { initTheme } from "./store/theme.svelte"
   import { initSidebarFonts } from "./store/sidebarFont.svelte"
+  import { initTransparency } from "./store/transparency.svelte"
   import { TERM_FONT_SIZE } from "./term/theme"
   import { initLocale, locale, t } from "./i18n/locale.svelte"
   import {
@@ -39,6 +40,7 @@
     initFontScale()
     initTheme()
     initSidebarFonts()
+    initTransparency()
     const exits = listenExits()
     const agents = listenAgentStatus()
     await bootstrap()
@@ -268,7 +270,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: var(--bg-app);
+    background: var(--surface-app);
   }
   .body {
     flex: 1 1 auto;
@@ -281,7 +283,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    background: var(--bg-app);
+    background: var(--surface-app);
   }
   /* Holds the workspace layers (or settings). Positioned so the absolutely
      positioned layers inset against it, leaving the status bar its own row. */
@@ -317,7 +319,7 @@
     height: 30px;
     padding: 0 14px;
     border-top: 1px solid var(--border);
-    background: var(--bg-app);
+    background: var(--surface-app);
     color: var(--text-3);
     font-family: var(--font-mono);
     font-size: calc(10.5px * var(--font-scale, 1));

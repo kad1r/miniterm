@@ -439,7 +439,7 @@
     flex-direction: column;
     width: 100%;
     height: 100%;
-    background: var(--bg-app);
+    background: var(--surface-app);
     font-size: calc(13px * var(--font-scale, 1));
   }
   .board.dragging {

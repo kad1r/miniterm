@@ -52,6 +52,57 @@ pub fn apply(hwnd: *mut std::ffi::c_void, caption: &str, text: &str, border: &st
     dwm::set_color(hwnd, dwm::BORDER_COLOR, border)
 }
 
+/// Whether Windows' "Transparency effects" switch is on. With it off, DWM draws
+/// the Acrylic and Mica backdrops as a flat grey fill, so the app falls back to
+/// no backdrop and tells the user why. A missing value means the Windows default
+/// (on); any other read failure is treated the same, so the effect is not
+/// withheld on a guess.
+#[cfg(windows)]
+pub fn transparency_enabled() -> bool {
+    use std::ffi::c_void;
+
+    const HKEY_CURRENT_USER: isize = 0x8000_0001_u32 as i32 as isize;
+    const RRF_RT_REG_DWORD: u32 = 0x0000_0018;
+
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn RegGetValueW(
+            hkey: isize,
+            sub_key: *const u16,
+            value: *const u16,
+            flags: u32,
+            kind: *mut u32,
+            data: *mut c_void,
+            size: *mut u32,
+        ) -> i32;
+    }
+
+    let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let sub_key = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+    let value = wide("EnableTransparency");
+    let mut data: u32 = 1;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: both strings are NUL-terminated and outlive the call; `data` and
+    // `size` describe a writable DWORD, which RRF_RT_REG_DWORD restricts it to.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            sub_key.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&mut data as *mut u32).cast(),
+            &mut size,
+        )
+    };
+    status != 0 || data != 0
+}
+
+#[cfg(not(windows))]
+pub fn transparency_enabled() -> bool {
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::colorref;

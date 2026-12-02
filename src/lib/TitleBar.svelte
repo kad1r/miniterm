@@ -73,7 +73,7 @@
     align-items: center;
     height: 34px;
     border-bottom: 1px solid var(--border);
-    background: var(--bg-sidebar);
+    background: var(--surface-sidebar);
     color: var(--text-3);
     font-size: 12px;
     user-select: none;

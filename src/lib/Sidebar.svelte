@@ -384,7 +384,7 @@
     width: 264px;
     min-width: 264px;
     height: 100%;
-    background: var(--bg-sidebar);
+    background: var(--surface-sidebar);
     border-right: 1px solid var(--border);
     /* The sidebar has its own pair, chosen in Settings → Appearance: a text
        face, and a mono face that reaches every figure inside it by overriding

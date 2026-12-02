@@ -8,11 +8,19 @@
   import { DEFAULT_FONT_SCALE, MAX_FONT_SCALE, MIN_FONT_SCALE } from "../store/font"
   import { applyFontAction, fontScale, setFontScale } from "../store/font.svelte"
   import { setTheme, theme } from "../store/theme.svelte"
-  import { LOCALES, LOCALE_NAMES, type Locale } from "../i18n/messages"
+  import { setBackdrop, setOpacity, transparency } from "../store/transparency.svelte"
+  import { BACKDROPS, MAX_OPACITY, MIN_OPACITY, type Backdrop } from "../store/transparency"
+  import { LOCALES, LOCALE_NAMES, type Locale, type MessageKey } from "../i18n/messages"
   import { locale, setLocale, t } from "../i18n/locale.svelte"
   import SettingsAbout from "./SettingsAbout.svelte"
   import SettingsAgents from "./SettingsAgents.svelte"
   import SettingsSidebarFont from "./SettingsSidebarFont.svelte"
+
+  const BACKDROP_LABEL: Record<Backdrop, MessageKey> = {
+    acrylic: "settings.appearance.backdropAcrylic",
+    mica: "settings.appearance.backdropMica",
+    none: "settings.appearance.backdropNone",
+  }
 
   let tab = $state<"tools" | "dirs" | "terminal" | "appearance" | "about">("tools")
   let editingTool = $state<AiTool | null>(null)
@@ -240,6 +248,40 @@
       </div>
 
       <div class="card">
+        <span class="card-main">
+          <strong>{t("settings.appearance.opacity")}</strong>
+          <span class="preview">{t("settings.appearance.opacityHint")}</span>
+        </span>
+        <input
+          class="opacity"
+          type="range"
+          min={MIN_OPACITY}
+          max={MAX_OPACITY}
+          step="1"
+          value={transparency.opacity}
+          aria-label={t("settings.appearance.opacity")}
+          oninput={(e) => setOpacity(Number(e.currentTarget.value))}
+        />
+        <output class="level">{t("settings.appearance.level", { percent: transparency.opacity })}</output>
+      </div>
+
+      <div class="card">
+        <span class="card-main"><strong>{t("settings.appearance.backdrop")}</strong></span>
+        {#each BACKDROPS as kind (kind)}
+          <button
+            class="ghost"
+            class:on={transparency.backdrop === kind}
+            aria-pressed={transparency.backdrop === kind}
+            disabled={!transparency.translucent || (!transparency.systemEffects && kind !== "none")}
+            onclick={() => setBackdrop(kind)}
+          >{t(BACKDROP_LABEL[kind])}</button>
+        {/each}
+      </div>
+      {#if !transparency.systemEffects}
+        <p class="warning" role="status">{t("settings.appearance.backdropSystemOff")}</p>
+      {/if}
+
+      <div class="card">
         <span class="card-main"><strong>{t("settings.appearance.language")}</strong></span>
         {#each LOCALES as code (code)}
           <button
@@ -438,6 +480,19 @@
     color: var(--text-dim);
     font-size: calc(12px * var(--font-scale, 1));
     text-align: center;
+  }
+  .warning {
+    margin: -2px 0 10px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--warn) 10%, var(--bg-raised));
+    color: var(--warn);
+    font-size: calc(12px * var(--font-scale, 1));
+  }
+  .opacity {
+    width: 160px;
+    accent-color: var(--accent);
   }
   .recents {
     margin: 0;

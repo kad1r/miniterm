@@ -23,6 +23,7 @@
   import { fontAction, termFontSize } from "../store/font"
   import { fontScale } from "../store/font.svelte"
   import { theme } from "../store/theme.svelte"
+  import { transparency } from "../store/transparency.svelte"
 
   let {
     sessionId, exitCode = undefined, active = true, shell = "posix", onrestart, onsnapshot,
@@ -103,7 +104,8 @@
     term = new Terminal({
       fontFamily: TERM_FONT,
       fontSize: termFontSize(TERM_FONT_SIZE, fontScale.level),
-      theme: TERM_THEMES[theme.current],
+      theme: termTheme(),
+      allowTransparency: transparency.translucent,
       cursorBlink: true,
       scrollback: 5000,
       allowProposedApi: true,
@@ -293,10 +295,30 @@
   // terminal would drop the scrollback and the attached session; only
   // options.theme is assigned.
   $effect(() => {
-    const palette = TERM_THEMES[theme.current]
+    const palette = termTheme()
     if (!term) return
     term.options.theme = palette
   })
+
+  // See-through window: xterm must stop painting its own opaque background.
+  // The WebGL renderer builds its glyph atlas for one mode, so it is reloaded
+  // when the mode flips (a slider drag within the translucent range does not).
+  $effect(() => {
+    const translucent = transparency.translucent
+    if (!term || term.options.allowTransparency === translucent) return
+    term.options.allowTransparency = translucent
+    if (webgl) {
+      disableWebgl()
+      enableWebgl()
+    }
+  })
+
+  /** The palette for the current theme; with a see-through window its
+   *  background is cleared so the pane's CSS tint and the backdrop show. */
+  function termTheme() {
+    const palette = TERM_THEMES[theme.current]
+    return transparency.translucent ? { ...palette, background: "#00000000" } : palette
+  }
 
   // When the process dies, print the notice line once.
   $effect(() => {
@@ -320,7 +342,7 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    background: var(--bg-term);
+    background: var(--surface-pane);
   }
   .pane.dead::after {
     content: "";

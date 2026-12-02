@@ -256,6 +256,12 @@ pub async fn prompt_history(app: AppHandle, state: State<'_, AppState>) -> Resul
     .map_err(map_err)?
 }
 
+/// Windows' "Transparency effects" switch; see chrome::transparency_enabled.
+#[tauri::command]
+pub fn system_transparency() -> bool {
+    crate::chrome::transparency_enabled()
+}
+
 /// Font families installed on this machine, for the sidebar font picker.
 #[tauri::command]
 pub fn system_fonts() -> Vec<String> {

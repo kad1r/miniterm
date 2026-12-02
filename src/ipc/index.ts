@@ -5,9 +5,10 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { open } from "@tauri-apps/plugin-dialog";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
-import { UserAttentionType } from "@tauri-apps/api/window";
+import { Effect, UserAttentionType } from "@tauri-apps/api/window";
 import type { Config, LoadResult, ShellInfo } from "../store/types";
 import type { AgentUpdate } from "../store/agentStatus";
+import type { Backdrop } from "../store/transparency";
 import { closeSequence } from "./close";
 
 export interface UpdateInfo {
@@ -196,6 +197,15 @@ export function setWindowChrome(chrome: WindowChrome): Promise<void> {
   return invoke<void>("set_window_chrome", { ...chrome });
 }
 
+/** Native backdrop behind the (transparent) webview. Acrylic blurs whatever is
+ *  behind the window; Mica tints with the wallpaper. "none" clears the effect,
+ *  leaving the window plainly see-through wherever the page is. */
+export function setWindowBackdrop(backdrop: Backdrop): Promise<void> {
+  const win = getCurrentWebviewWindow();
+  if (backdrop === "none") return win.clearEffects();
+  return win.setEffects({ effects: [backdrop === "mica" ? Effect.Mica : Effect.Acrylic] });
+}
+
 export function minimizeWindow(): Promise<void> {
   return getCurrentWebviewWindow().minimize();
 }
@@ -346,6 +356,11 @@ export function promptHistory(): Promise<PromptRecord[]> {
 }
 
 /** Installed font family names, sorted; empty where they cannot be listed. */
+/** Whether Windows' "Transparency effects" setting is on. */
+export function systemTransparency(): Promise<boolean> {
+  return invoke<boolean>("system_transparency");
+}
+
 export function systemFonts(): Promise<string[]> {
   return invoke<string[]>("system_fonts");
 }

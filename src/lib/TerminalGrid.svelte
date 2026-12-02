@@ -451,7 +451,7 @@
     flex: 1;
     min-height: 0;
     padding: 12px;
-    background: var(--bg-app);
+    background: var(--surface-app);
   }
   .cell {
     position: relative;
@@ -462,7 +462,7 @@
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    background: var(--bg-term);
+    background: var(--surface-term);
   }
   /* Shell fills whatever the header leaves. min-height:0 lets it shrink so the
      header is never pushed off-screen in a short cell. */

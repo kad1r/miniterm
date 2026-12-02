@@ -228,6 +228,14 @@ const EN = {
   "settings.appearance.theme": "Theme",
   "settings.appearance.themeDark": "Dark",
   "settings.appearance.themeLight": "Light",
+  "settings.appearance.opacity": "Window opacity",
+  "settings.appearance.opacityHint": "Below 100% the desktop shows through the window.",
+  "settings.appearance.backdrop": "Background effect",
+  "settings.appearance.backdropAcrylic": "Blur",
+  "settings.appearance.backdropMica": "Mica",
+  "settings.appearance.backdropNone": "None",
+  "settings.appearance.backdropSystemOff":
+    "Transparency effects are off in Windows, so Blur and Mica would show as flat grey. Turn them on in Settings → Personalization → Colors → Transparency effects.",
 
   "header.toLight": "Switch to light theme",
   "header.toDark": "Switch to dark theme",
@@ -563,6 +571,14 @@ const TR: Record<keyof typeof EN, string> = {
   "settings.appearance.theme": "Tema",
   "settings.appearance.themeDark": "Koyu",
   "settings.appearance.themeLight": "Açık",
+  "settings.appearance.opacity": "Pencere opaklığı",
+  "settings.appearance.opacityHint": "%100'ün altında masaüstü pencerenin arkasından görünür.",
+  "settings.appearance.backdrop": "Arka plan efekti",
+  "settings.appearance.backdropAcrylic": "Bulanık",
+  "settings.appearance.backdropMica": "Mica",
+  "settings.appearance.backdropNone": "Yok",
+  "settings.appearance.backdropSystemOff":
+    "Windows'ta saydamlık efektleri kapalı; Bulanık ve Mica düz gri görünür. Ayarlar → Kişiselleştirme → Renkler → Saydamlık efektleri'nden açabilirsiniz.",
 
   "header.toLight": "Açık temaya geç",
   "header.toDark": "Koyu temaya geç",

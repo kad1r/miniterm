@@ -65,6 +65,18 @@
   --text: var(--text-1);
   --text-dim: var(--text-2);
   --claude: var(--accent);
+
+  /* Large surfaces (window shell, sidebar, terminal panes). They equal the solid
+     tokens until the window is made see-through in Settings → Appearance; then
+     the `translucent` rules below take over. Dialogs, menus, inputs and cards
+     keep the solid tokens so they stay readable over whatever is behind. */
+  --surface-app: var(--bg-app);
+  --surface-sidebar: var(--bg-sidebar);
+  --surface-term: var(--bg-term);
+  /* The xterm host inside a grid cell: same colour as the cell, so it only
+     needs painting while the cell itself is opaque. */
+  --surface-pane: var(--bg-term);
+  --window-opacity: 1;
 }
 
 [data-theme="light"] {
@@ -104,4 +116,21 @@ html, body, #app {
   font-family: var(--font-ui);
   font-size: calc(13px * var(--font-scale, 1));
   overflow: hidden;
+}
+
+/* ── See-through window ──
+   One tint, painted once on <html> at the chosen opacity, so nested surfaces
+   (shell → main → grid → cell → pane) do not stack into an opaque block. Inner
+   surfaces only add a faint shade of their own colour to keep the sidebar and
+   panes distinguishable from the backdrop. */
+html.translucent {
+  background: color-mix(in srgb, var(--bg-app) calc(var(--window-opacity) * 100%), transparent);
+  --surface-app: transparent;
+  --surface-sidebar: color-mix(in srgb, var(--bg-sidebar) 25%, transparent);
+  --surface-term: color-mix(in srgb, var(--bg-term) 35%, transparent);
+  --surface-pane: transparent;
+}
+html.translucent body,
+html.translucent #app {
+  background: transparent;
 }

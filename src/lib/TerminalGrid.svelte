@@ -466,6 +466,8 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-term);
+    /* Glass top-edge highlight; transparent (no-op) while the window is opaque. */
+    box-shadow: inset 0 1px 0 var(--glass-edge);
   }
   /* Shell fills whatever the header leaves. min-height:0 lets it shrink so the
      header is never pushed off-screen in a short cell. */
@@ -535,7 +537,7 @@
      rule so the focused pane always shows as focused. */
   .cell.attention {
     border-color: var(--warn);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent), inset 0 1px 0 var(--glass-edge);
   }
   /* Which terminal takes the keystrokes. :focus-within needs no state of its
      own — xterm's textarea lives inside the cell, so the browser's own notion
@@ -543,7 +545,7 @@
      thicker border so the cell never changes size and the panes never reflow. */
   .cell:focus-within {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent), inset 0 1px 0 var(--glass-edge);
   }
   .divider {
     z-index: 2;

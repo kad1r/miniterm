@@ -231,7 +231,7 @@
     min-height: 32px;
     padding: 0 6px 0 10px;
     border-bottom: 1px solid var(--border);
-    background: var(--bg-elevated);
+    background: var(--surface-header);
   }
   .pane-dot {
     flex: 0 0 auto;

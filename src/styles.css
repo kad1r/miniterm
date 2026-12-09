@@ -76,6 +76,10 @@
   /* The xterm host inside a grid cell: same colour as the cell, so it only
      needs painting while the cell itself is opaque. */
   --surface-pane: var(--bg-term);
+  /* The bar above each terminal (name, git, cost, buttons). */
+  --surface-header: var(--bg-elevated);
+  /* Top-edge highlight on glass panes; nothing while the window is opaque. */
+  --glass-edge: transparent;
   --window-opacity: 1;
 }
 
@@ -129,8 +133,24 @@ html.translucent {
   --surface-sidebar: color-mix(in srgb, var(--bg-sidebar) 25%, transparent);
   --surface-term: color-mix(in srgb, var(--bg-term) 35%, transparent);
   --surface-pane: transparent;
+  --surface-header: color-mix(in srgb, var(--bg-elevated) 45%, transparent);
+  /* Hairlines turn into a faint light edge, the way glass panels read against
+     a blurred backdrop; a solid dark line would cut the panes out of it. */
+  --border: color-mix(in srgb, #ffffff 9%, transparent);
+  --glass-edge: color-mix(in srgb, #ffffff 7%, transparent);
+}
+html.translucent[data-theme="light"] {
+  --border: color-mix(in srgb, #000000 10%, transparent);
+  --glass-edge: color-mix(in srgb, #ffffff 45%, transparent);
 }
 html.translucent body,
 html.translucent #app {
   background: transparent;
+}
+/* xterm 6's stylesheet paints .xterm-viewport solid #000 and, unlike xterm 5,
+   no longer overrides it inline with the theme background (only the scrollable
+   element gets that). The viewport spans the whole terminal, so behind a
+   transparent canvas every pane rendered pitch black. */
+html.translucent .xterm .xterm-viewport {
+  background-color: transparent;
 }

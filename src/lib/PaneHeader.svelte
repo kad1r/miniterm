@@ -1,13 +1,17 @@
 <script lang="ts">
   import { t } from "../i18n/locale.svelte"
   import type { AgentInfo } from "../store/agentStatus"
+  import type { GitInfo } from "../store/git"
+  import {
+    contextPercent, contextWindow, costOf, formatTokens, formatUsd, type AgentUsage,
+  } from "../store/usage"
 
   /** The bar above one terminal: status dot, agent chip (double-click to
    *  rename), the workspace location, the @ introduction button and — when the
    *  grid has more than one pane — minimize, maximize and close. */
   let {
     index, name, folderName, path, dead, agent, hasTool = false, closable, maximized,
-    canIntroduce,
+    canIntroduce, git = null, usage,
     onrename, onrenamedone, onintroduce, onminimize, onmaximize, onclose,
   }: {
     index: number
@@ -16,6 +20,10 @@
     path: string
     dead: boolean
     agent?: AgentInfo
+    /** The workspace folder's branch and changes; null outside a repository. */
+    git?: GitInfo | null
+    /** Token usage of the Claude conversation running in this pane. */
+    usage?: AgentUsage
     /** The active/idle hint only means something when an AI tool runs here;
      *  for a bare shell it would just flicker with every command. */
     hasTool?: boolean
@@ -35,6 +43,19 @@
     dead || !agent ? null
     : agent.state === "active" || agent.state === "idle" ? (hasTool ? agent.state : null)
     : agent.state,
+  )
+
+  const pct = $derived(usage ? contextPercent(usage.contextTokens, usage.model) : 0)
+  const cost = $derived(usage ? costOf(usage.models) : null)
+  const gitTitle = $derived(
+    git
+      ? [
+          t("git.branch", { branch: git.branch }),
+          git.changed > 0 ? t("git.changed", { n: git.changed }) : t("git.clean"),
+          ...(git.ahead > 0 ? [t("git.ahead", { n: git.ahead })] : []),
+          ...(git.behind > 0 ? [t("git.behind", { n: git.behind })] : []),
+        ].join(" · ")
+      : "",
   )
 
   let editing = $state(false)
@@ -100,8 +121,44 @@
         · {t("agentState.subagents", { n: agent.subagents })}{/if}
     </span>
   {/if}
+  {#if usage && usage.contextTokens > 0}
+    <span
+      class="meter"
+      class:high={pct >= 80}
+      title={t("usage.context", {
+        used: formatTokens(usage.contextTokens),
+        window: formatTokens(contextWindow(usage.contextTokens, usage.model)),
+        model: usage.model ?? "?",
+      })}
+    >
+      <span class="bar"><span class="fill" style="width:{pct}%"></span></span>
+      {pct}%
+    </span>
+  {/if}
+  {#if cost && cost.usd > 0}
+    <span
+      class="cost"
+      title={t("usage.cost") + (cost.partial ? " " + t("usage.partial") : "")}
+    >
+      ≈{formatUsd(cost.usd)}
+    </span>
+  {/if}
   <div class="pane-loc" title={path}>
     <span class="pane-name">{folderName}</span>
+    {#if git}
+      <span class="git" title={gitTitle}>
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <circle cx="3.5" cy="2.5" r="1.2" />
+          <circle cx="3.5" cy="9.5" r="1.2" />
+          <circle cx="8.5" cy="4" r="1.2" />
+          <path d="M3.5 3.7v4.6M8.5 5.2c0 2-5 1.5-5 3.1" />
+        </svg>
+        <span class="branch">{git.branch}</span>
+        {#if git.changed > 0}<span class="dirty">±{git.changed}</span>{/if}
+        {#if git.ahead > 0}<span class="ab">↑{git.ahead}</span>{/if}
+        {#if git.behind > 0}<span class="ab">↓{git.behind}</span>{/if}
+      </span>
+    {/if}
     {#if path}<span class="pane-path">{path}</span>{/if}
   </div>
   <button
@@ -257,6 +314,65 @@
     color: var(--text-1);
     font-size: calc(11.5px * var(--font-scale, 1));
     font-weight: 600;
+  }
+  .git {
+    flex: 0 1 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: calc(10.5px * var(--font-scale, 1));
+    white-space: nowrap;
+  }
+  .git svg {
+    flex: 0 0 auto;
+    width: 11px;
+    height: 11px;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    fill: none;
+  }
+  .git .branch {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .git .dirty {
+    color: var(--warn);
+  }
+  .git .ab {
+    color: var(--text-3);
+  }
+  .meter,
+  .cost {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: calc(10.5px * var(--font-scale, 1));
+    white-space: nowrap;
+  }
+  .meter .bar {
+    width: 28px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--text-1) 14%, transparent);
+  }
+  .meter .fill {
+    display: block;
+    height: 100%;
+    background: var(--ok);
+  }
+  .meter.high {
+    color: var(--warn);
+  }
+  .meter.high .fill {
+    background: var(--warn);
   }
   .pane-path {
     min-width: 0;

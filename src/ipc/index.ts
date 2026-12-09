@@ -8,6 +8,8 @@ import { isPermissionGranted, requestPermission, sendNotification } from "@tauri
 import { Effect, UserAttentionType } from "@tauri-apps/api/window";
 import type { Config, LoadResult, ShellInfo } from "../store/types";
 import type { AgentUpdate } from "../store/agentStatus";
+import type { AgentUsage } from "../store/usage";
+import type { GitStatusRaw } from "../store/git";
 import type { Backdrop } from "../store/transparency";
 import { closeSequence } from "./close";
 
@@ -161,6 +163,26 @@ export function onSessionExit(
 
 export function onAgentStatus(cb: (u: AgentUpdate) => void): Promise<() => void> {
   return listen<AgentUpdate>("agent-status", (e) => cb(e.payload));
+}
+
+/** Token usage of the Claude conversation in a session, as its transcript grows. */
+export function onAgentUsage(cb: (u: AgentUsage) => void): Promise<() => void> {
+  return listen<AgentUsage>("agent-usage", (e) => cb(e.payload));
+}
+
+/** Opens a web link from terminal output in the default browser. */
+export function openUrl(url: string): Promise<void> {
+  return invoke<void>("open_url", { url });
+}
+
+/** `git status` of a folder, or null outside a repository. */
+export function gitStatus(path: string): Promise<GitStatusRaw | null> {
+  return invoke<GitStatusRaw | null>("git_status", { path });
+}
+
+/** Whether Claude Code still has the conversation, so `--resume` can work. */
+export function claudeSessionExists(id: string): Promise<boolean> {
+  return invoke<boolean>("claude_session_exists", { id });
 }
 
 export interface ClaudeHookState {

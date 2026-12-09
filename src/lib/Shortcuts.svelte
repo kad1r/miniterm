@@ -30,6 +30,8 @@
         { keys: ["Ctrl", "Shift", "W"], label: "shortcuts.closePane" },
         { keys: ["Ctrl", "Shift", "M"], label: "shortcuts.minimizePane" },
         { keys: ["Ctrl", "Shift", "Z"], label: "shortcuts.maximizePane" },
+        { keys: ["Ctrl", "Shift", "F"], label: "shortcuts.find" },
+        { keys: ["Ctrl", "Click"], label: "shortcuts.openLink" },
       ],
     },
     {

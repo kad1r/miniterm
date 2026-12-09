@@ -6,8 +6,8 @@ import { MAX_TERMINALS } from "./layout"
 import { focusAfterClose, maximizedAfterClose } from "./focus"
 import { touch, LIVE_LIMIT } from "./lru"
 import {
-  desktopNotify, flashTaskbar, killSession, onAgentStatus, onSessionExit, removeAgentsDir,
-  spawnSession,
+  claudeSessionExists, desktopNotify, flashTaskbar, killSession, onAgentStatus, onAgentUsage,
+  onSessionExit, removeAgentsDir, spawnSession,
 } from "../ipc"
 import type { Node, ShellInfo, Workspace } from "./types"
 import { toolsFor } from "./panes"
@@ -16,6 +16,10 @@ import { namesFor, sameNames } from "./agents"
 import { dropAgentLog, ensureAgentsDir } from "./agents.svelte"
 import { alertFor, applyUpdate, createLimiter, rollup, type AgentInfo } from "./agentStatus"
 import { alerts } from "./alerts.svelte"
+import { playChime } from "./sound"
+import { refreshGit } from "./git.svelte"
+import { isClaudeCommand, resumeCommand, sessionsFor } from "./resume"
+import type { AgentUsage } from "./usage"
 
 export type PaneStatus = "off" | "running" | "dead" | "waiting" | "unread" | "working"
 
@@ -30,6 +34,8 @@ export interface MinimizedPane {
   toolId: string | null
   /** The agent name, carried down for the same reason as the tool. */
   name: string | null
+  /** Claude's conversation id, carried down for the same reason. */
+  claudeSession: string | null
 }
 
 interface WorkspaceSessions {
@@ -53,6 +59,8 @@ export const sessions = $state({
   /** Agent status per session id, from the `agent-status` event. Keyed by id
    *  rather than by cell for the same reason `owner` is. */
   agents: {} as Record<number, AgentInfo>,
+  /** Token usage of the Claude conversation per session id (`agent-usage`). */
+  usage: {} as Record<number, AgentUsage>,
 })
 
 /** sessionId -> workspace. Needed to route the session-exit event.
@@ -95,14 +103,27 @@ async function agentEnv(ws: Workspace, index: number): Promise<[string, string][
   return env
 }
 
-async function spawnOne(ws: Workspace, shell: ShellInfo, index: number): Promise<number | null> {
+/** The cell's command, continuing its stored Claude conversation when asked
+ *  to and Claude still has it. A conversation that is gone (deleted, or made
+ *  on another machine) falls back to a fresh start rather than an error. */
+async function launchCommand(ws: Workspace, index: number, resume: boolean): Promise<string | null> {
+  const command = commandFor(ws, index)
+  if (!resume || !alerts.resume || !isClaudeCommand(command)) return command
+  const sid = sessionsFor(ws)[index]
+  if (!sid || !(await claudeSessionExists(sid).catch(() => false))) return command
+  return resumeCommand(command, sid)
+}
+
+async function spawnOne(
+  ws: Workspace, shell: ShellInfo, index: number, resume = false,
+): Promise<number | null> {
   try {
     const env = await agentEnv(ws, index)
     const id = await spawnSession({
       cwd: ws.path,
       program: shell.program,
       args: shell.args,
-      initialCommand: commandFor(ws, index),
+      initialCommand: await launchCommand(ws, index, resume),
       cols: 80,
       rows: 24,
       env,
@@ -182,8 +203,11 @@ export async function activate(workspaceId: string): Promise<void> {
   // the other race: closePane() splices the same object in place, so the slot for
   // index i may no longer exist by the time its session is ready.
   const mine = sessions.byWorkspace[workspaceId]
+  // Only the first opening in this run continues stored conversations: a cell
+  // added later is a new pane, whatever an earlier one at its index talked about.
+  const resume = !existing
   for (let i = ids.length; i < count; i++) {
-    const id = await spawnOne(ws, shell, i)
+    const id = await spawnOne(ws, shell, i, resume)
     if (sessions.byWorkspace[workspaceId] !== mine || mine.ids.length !== count) {
       if (id !== null) {
         owner.delete(id)
@@ -211,6 +235,8 @@ export async function restart(workspaceId: string, index: number): Promise<void>
   }
   slot.ids[index] = null
   slot.exits[index] = undefined
+  // A restart is a fresh start; the next conversation records itself.
+  setPaneSession(workspaceId, index, null)
 
   const id = await spawnOne(ws, shell, index)
   slot.ids[index] = id
@@ -242,10 +268,17 @@ function pullPane(workspaceId: string, index: number): MinimizedPane | null {
   const [toolId] = paneTools.splice(index, 1)
   const paneNames = namesFor(ws, app.config.tree)
   const [name] = paneNames.splice(index, 1)
+  const paneSessions = sessionsFor(ws)
+  const [claudeSession] = paneSessions.splice(index, 1)
 
-  const patch = { ...relayout(ws, defaultLayoutFor(ws, count - 1)), paneTools, paneNames }
+  const patch = {
+    ...relayout(ws, defaultLayoutFor(ws, count - 1)), paneTools, paneNames, paneSessions,
+  }
   commit((c) => ({ ...c, tree: updateWorkspace(c.tree, workspaceId, patch) }))
-  return { id: id ?? null, exit, toolId: toolId ?? null, name: name ?? null }
+  return {
+    id: id ?? null, exit, toolId: toolId ?? null, name: name ?? null,
+    claudeSession: claudeSession ?? null,
+  }
 }
 
 /** Close one pane. The last pane stays: a workspace with no terminal has nothing
@@ -295,8 +328,11 @@ export function restorePane(workspaceId: string, stripIndex: number): boolean {
   // Its old name may have been handed to a new pane meanwhile; resolving then
   // gives it a fresh one rather than a duplicate.
   const paneNames = [...namesFor(ws, app.config.tree), entry.name]
+  const paneSessions = [...sessionsFor(ws), entry.claudeSession]
 
-  const patch = { ...relayout(ws, defaultLayoutFor(ws, count + 1)), paneTools, paneNames }
+  const patch = {
+    ...relayout(ws, defaultLayoutFor(ws, count + 1)), paneTools, paneNames, paneSessions,
+  }
   commit((c) => ({ ...c, tree: updateWorkspace(c.tree, workspaceId, patch) }))
   return true
 }
@@ -363,6 +399,21 @@ export function agentOf(id: number | null | undefined): AgentInfo | undefined {
   return id == null ? undefined : sessions.agents[id]
 }
 
+export function usageOf(id: number | null | undefined): AgentUsage | undefined {
+  return id == null ? undefined : sessions.usage[id]
+}
+
+/** Record which Claude conversation a cell is in. Written only on a change —
+ *  a new conversation (`/clear`, a restart) — not on every hook event. */
+function setPaneSession(workspaceId: string, cell: number, sid: string | null): void {
+  const ws = workspaceById(workspaceId)
+  if (!ws) return
+  const paneSessions = sessionsFor(ws)
+  if (cell < 0 || cell >= paneSessions.length || paneSessions[cell] === sid) return
+  paneSessions[cell] = sid
+  commit((c) => ({ ...c, tree: updateWorkspace(c.tree, workspaceId, { paneSessions }) }))
+}
+
 export function statusOf(workspaceId: string): PaneStatus {
   const slot = sessions.byWorkspace[workspaceId]
   const ids = slot ? [...slot.ids, ...slot.minimized.map((m) => m.id)] : []
@@ -395,7 +446,17 @@ export async function listenAgentStatus(): Promise<void> {
     const prev = sessions.agents[u.id]
     const alert = alertFor(prev, u, where.seen)
     sessions.agents[u.id] = applyUpdate(prev, u, where.seen)
+    // A finished or paused turn is when an agent's edits land; show them now.
+    if (u.state === "done" || u.state === "waiting") void refreshGit(where.ws.path)
+    if (u.claudeSession) {
+      if (where.cell !== -1) setPaneSession(where.ws.id, where.cell, u.claudeSession)
+      else {
+        const strip = sessions.byWorkspace[where.ws.id]?.minimized.find((m) => m.id === u.id)
+        if (strip) strip.claudeSession = u.claudeSession
+      }
+    }
     if (!alert || !allowAlert(u.id, Date.now())) return
+    if (alerts.sound) playChime(alert)
     if (alerts.flash) void flashTaskbar().catch(() => {})
     if (alerts.toast) {
       const strip = sessions.byWorkspace[where.ws.id]?.minimized.find((m) => m.id === u.id)
@@ -406,11 +467,18 @@ export async function listenAgentStatus(): Promise<void> {
   })
 }
 
+export async function listenAgentUsage(): Promise<void> {
+  await onAgentUsage((u) => {
+    if (owner.has(u.id)) sessions.usage[u.id] = u
+  })
+}
+
 export async function listenExits(): Promise<void> {
   await onSessionExit(({ id, code }) => {
     // Before the owner check: a closed or restarted pane has already lost its
     // owner entry, but its agent status still has to go.
     delete sessions.agents[id]
+    delete sessions.usage[id]
     const workspaceId = owner.get(id)
     if (workspaceId === undefined) return
     owner.delete(id)

@@ -7,7 +7,8 @@
     isClosePaneChord, isFocusNextPaneChord, isFocusPrevPaneChord, isMaximizePaneChord,
     isMinimizePaneChord,
   } from "../term/pane"
-  import { agentOf, shellFor, type MinimizedPane } from "../store/sessions.svelte"
+  import { agentOf, shellFor, usageOf, type MinimizedPane } from "../store/sessions.svelte"
+  import { git } from "../store/git.svelte"
   import { shellKind } from "../term/paths"
   import { basename } from "../store/tree"
   import { t } from "../i18n/locale.svelte"
@@ -340,6 +341,8 @@
         path={workspace.path}
         dead={exitCodes[cell.index] !== undefined}
         {agent}
+        usage={usageOf(sessionIds[cell.index])}
+        git={git.byPath[workspace.path] ?? null}
         hasTool={toolsFor(workspace)[cell.index] != null}
         {closable}
         maximized={maximized === cell.index}

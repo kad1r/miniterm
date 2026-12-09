@@ -6,8 +6,10 @@ pub mod config;
 pub mod prompt_log;
 pub mod pty;
 pub mod shell;
+pub mod system;
 pub mod system_fonts;
 pub mod update;
+pub mod usage;
 
 #[cfg(not(test))]
 pub mod commands;
@@ -60,12 +62,22 @@ pub fn run() {
                 let handle = handle.clone();
                 std::thread::spawn(move || {
                     let mut watcher = agent_status::Watcher::default();
+                    let mut usage_tracker = usage::Tracker::default();
+                    let mut ticks: u32 = 0;
                     loop {
                         std::thread::sleep(agent_status::TICK);
                         let Some(state) = handle.try_state::<AppState>() else { continue };
                         let ages = state.sessions.output_ages();
                         for update in watcher.tick(&status_dir, &ages) {
                             let _ = handle.emit("agent-status", update);
+                        }
+                        // Transcripts grow by whole replies; every 2 s is plenty
+                        // and keeps the stat calls down.
+                        ticks = ticks.wrapping_add(1);
+                        if ticks % 4 == 0 {
+                            for update in usage_tracker.tick(&watcher.transcripts()) {
+                                let _ = handle.emit("agent-usage", update);
+                            }
                         }
                     }
                 });
@@ -105,6 +117,9 @@ pub fn run() {
             commands::prompt_history,
             commands::system_fonts,
             commands::system_transparency,
+            commands::open_url,
+            commands::git_status,
+            commands::claude_session_exists,
         ])
         .run(tauri::generate_context!())
         .expect("error while running miniterm");

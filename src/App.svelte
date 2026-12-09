@@ -3,13 +3,15 @@
   import { app, bootstrap, commit, dismissToast, notify } from "./store/app.svelte"
   import { findNode, updateWorkspace, workspacesInOrder } from "./store/tree"
   import {
-    activate, closePane, listenAgentStatus, listenExits, markVisibleRead, minimizePane,
+    activate, closePane, listenAgentStatus, listenAgentUsage, listenExits, markVisibleRead,
+    minimizePane,
     rememberFocus, restart, restorePane, sessions, toggleMaximize,
   } from "./store/sessions.svelte"
   import { MAX_TERMINALS } from "./store/layout"
   import { fontAction, termFontSize } from "./store/font"
   import { applyFontAction, fontScale, initFontScale } from "./store/font.svelte"
   import { initTheme } from "./store/theme.svelte"
+  import { refreshGit, startGitPolling } from "./store/git.svelte"
   import { initSidebarFonts } from "./store/sidebarFont.svelte"
   import { initTransparency } from "./store/transparency.svelte"
   import { TERM_FONT_SIZE } from "./term/theme"
@@ -43,9 +45,18 @@
     initTransparency()
     const exits = listenExits()
     const agents = listenAgentStatus()
+    const usage = listenAgentUsage()
     await bootstrap()
     void runCheck(true)
-    await Promise.all([exits, agents])
+    // Lives as long as the window; an async onMount cannot hand back a cleanup.
+    startGitPolling(() => (app.view === "workspace" ? activeWs?.path ?? null : null))
+    await Promise.all([exits, agents, usage])
+  })
+
+  // A workspace that comes on screen shows its branch at once, not at the next poll.
+  $effect(() => {
+    const path = activeWs?.path
+    if (path) untrack(() => void refreshGit(path))
   })
 
   /** Ctrl/Cmd +, − and 0. Handled at the window rather than per-component so it

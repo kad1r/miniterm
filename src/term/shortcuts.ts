@@ -48,6 +48,12 @@ export function workspaceIndexChord(e: Chord): number | null {
   return /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : null
 }
 
+/** Ctrl/Cmd+Shift+F — search the focused terminal, as in Windows Terminal.
+ *  Owned by the pane, not the window, so it is not part of isAppShortcut. */
+export function isFindChord(e: Chord): boolean {
+  return ctrlOrMeta(e) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f"
+}
+
 /** True for any chord the window owns, so TerminalPane can let it escape xterm. */
 export function isAppShortcut(e: Chord): boolean {
   return (

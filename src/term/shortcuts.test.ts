@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import {
   isAppShortcut, isHelpChord, isNewTerminalChord, isNewWorkspaceChord, isSettingsChord,
-  workspaceIndexChord,
+  workspaceIndexChord, isFindChord, type Chord,
 } from "./shortcuts"
 
 const key = (over: Partial<Parameters<typeof isAppShortcut>[0]>) => ({
@@ -87,5 +87,21 @@ describe("isAppShortcut", () => {
 
   it("is false for a plain letter the shell should see", () => {
     expect(isAppShortcut(key({ key: "a" }))).toBe(false)
+  })
+})
+
+describe("isFindChord", () => {
+  const k = (key: string, mods: Partial<Chord> = {}): Chord =>
+    ({ key, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, ...mods })
+
+  it("is Ctrl+Shift+F, either case, and not a window shortcut", () => {
+    expect(isFindChord(k("F", { ctrlKey: true, shiftKey: true }))).toBe(true)
+    expect(isFindChord(k("f", { ctrlKey: true, shiftKey: true }))).toBe(true)
+    expect(isAppShortcut(k("F", { ctrlKey: true, shiftKey: true }))).toBe(false)
+  })
+
+  it("leaves Ctrl+F to the shell", () => {
+    expect(isFindChord(k("f", { ctrlKey: true }))).toBe(false)
+    expect(isFindChord(k("f", { ctrlKey: true, shiftKey: true, altKey: true }))).toBe(false)
   })
 })

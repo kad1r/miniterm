@@ -4,7 +4,10 @@
   import {
     claudeHookState, installClaudeHook, uninstallClaudeHook, type ClaudeHookState,
   } from "../ipc"
-  import { alerts, setFlash, setToast } from "../store/alerts.svelte"
+  import {
+    alerts, setFlash, setResume, setSound, setToast,
+  } from "../store/alerts.svelte"
+  import { playChime } from "../store/sound"
   import { t } from "../i18n/locale.svelte"
 
   /** Agent status settings: the Claude Code hook and how an agent that needs
@@ -90,6 +93,23 @@
   <input type="checkbox" checked={alerts.flash} onchange={(e) => setFlash(e.currentTarget.checked)} />
   <span class="card-main"><strong>{t("settings.agents.flash")}</strong></span>
 </label>
+<div class="card toggle">
+  <input
+    id="agents-sound"
+    type="checkbox"
+    checked={alerts.sound}
+    onchange={(e) => setSound(e.currentTarget.checked)}
+  />
+  <label class="card-main" for="agents-sound"><strong>{t("settings.agents.sound")}</strong></label>
+  <button class="ghost" onclick={() => playChime("waiting")}>{t("settings.agents.soundTest")}</button>
+</div>
+<label class="card toggle">
+  <input type="checkbox" checked={alerts.resume} onchange={(e) => setResume(e.currentTarget.checked)} />
+  <span class="card-main">
+    <strong>{t("settings.agents.resume")}</strong>
+    <span class="sub">{t("settings.agents.resumeHint")}</span>
+  </span>
+</label>
 
 <style>
   .hint {
@@ -120,6 +140,10 @@
     flex-direction: column;
     gap: 3px;
     min-width: 0;
+  }
+  .sub {
+    color: var(--text-dim);
+    font-size: calc(11px * var(--font-scale, 1));
   }
   .state {
     color: var(--text-dim);

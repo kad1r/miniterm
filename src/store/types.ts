@@ -27,6 +27,9 @@ export interface Workspace {
   /** Per-cell agent name, in cell order. Optional because an older config has
    *  none; read it through `namesFor()` in agents.ts, which fills the gaps. */
   paneNames?: (string | null)[];
+  /** Per-cell Claude Code conversation id, in cell order, so the pane can
+   *  resume it on the next launch. Read it through `sessionsFor()` in resume.ts. */
+  paneSessions?: (string | null)[];
   /** The workspace's task board. Absent until the first card or column change;
    *  read it through `boardOf()` in board.ts, which supplies the default columns. */
   board?: Board;

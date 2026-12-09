@@ -55,6 +55,11 @@ pub enum Node {
         /// frontend assigns default names per read.
         #[serde(default)]
         pane_names: Vec<Option<String>>,
+        /// Per-cell Claude Code conversation id, so a pane can resume it on the
+        /// next launch. Same no-version-bump reasoning as `pane_tools`; omitted
+        /// from the file while empty.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pane_sessions: Vec<Option<String>>,
         /// The workspace's task board, stored exactly as the frontend wrote it.
         /// Opaque on purpose: the backend never reads it, so a new card field
         /// needs no change here, and an older config simply has none.
@@ -223,6 +228,7 @@ fn clamp_nodes(nodes: Vec<Node>, depth: usize, changed: &mut bool) -> Vec<Node> 
                 mut col_sizes,
                 pane_tools,
                 pane_names,
+                pane_sessions,
                 board,
             } => {
                 // Clamp each dimension to [1, MAX_DIM].
@@ -273,6 +279,7 @@ fn clamp_nodes(nodes: Vec<Node>, depth: usize, changed: &mut bool) -> Vec<Node> 
                     // means a `.bak` and a "recovered" warning for everyone.
                     pane_tools,
                     pane_names,
+                    pane_sessions,
                     board,
                 }
             }
@@ -343,6 +350,7 @@ mod tests {
             col_sizes: vec![0.5, 0.5],
             pane_tools: vec![Some("t1".into()), None, Some("t2".into()), None],
             pane_names: vec![Some("Atlas".into())],
+            pane_sessions: Vec::new(),
             board: Some(serde_json::json!({ "columns": [{ "id": "todo", "name": "To Do", "cards": [] }] })),
         });
         save(&d, &c).unwrap();
@@ -458,6 +466,7 @@ mod tests {
             col_sizes,
             pane_tools: Vec::new(),
             pane_names: Vec::new(),
+            pane_sessions: Vec::new(),
             board: None,
         }
     }
@@ -534,6 +543,7 @@ mod tests {
                     col_sizes: vec![1.0],
                     pane_tools: Vec::new(),
                     pane_names: Vec::new(),
+                    pane_sessions: Vec::new(),
                     board: None,
                 }]
             } else {

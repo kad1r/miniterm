@@ -13,7 +13,7 @@ use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Output within this window counts as `active` for sessions without hooks.
@@ -38,6 +38,9 @@ pub struct Update {
     pub id: u64,
     pub state: State,
     pub subagents: u32,
+    /// Claude Code's own conversation id, so the pane can `--resume` it on the
+    /// next launch. Absent until the first event that carries one.
+    pub claude_session: Option<String>,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -46,6 +49,8 @@ pub struct Tracker {
     pub subagents: u32,
     /// A `Stop` arrived while subagents were still running.
     stop_pending: bool,
+    pub session: Option<String>,
+    pub transcript: Option<PathBuf>,
 }
 
 impl Tracker {
@@ -56,7 +61,15 @@ impl Tracker {
         };
         let event = v.get("hook_event_name").and_then(Value::as_str).unwrap_or("");
         let tool = v.get("tool_name").and_then(Value::as_str).unwrap_or("");
-        let before = (self.state, self.subagents);
+        let before = (self.state, self.subagents, self.session.clone());
+        if let Some(sid) = v.get("session_id").and_then(Value::as_str).filter(|s| is_session_id(s)) {
+            self.session = Some(sid.to_string());
+        }
+        if let Some(tp) = v.get("transcript_path").and_then(Value::as_str) {
+            if tp.ends_with(".jsonl") {
+                self.transcript = Some(PathBuf::from(tp));
+            }
+        }
         match event {
             "UserPromptSubmit" => {
                 // A new turn. Also resets the counter: a lost SubagentStop must
@@ -102,8 +115,14 @@ impl Tracker {
             }
             _ => {}
         }
-        (self.state, self.subagents) != before
+        (self.state, self.subagents, self.session.clone()) != before
     }
+}
+
+/// A UUID, which is all Claude Code uses. Anything else is never put on a
+/// command line.
+pub fn is_session_id(s: &str) -> bool {
+    uuid::Uuid::parse_str(s).is_ok() && s.len() == 36
 }
 
 #[derive(Default)]
@@ -156,10 +175,19 @@ impl Watcher {
             }
             let hint = if *age < ACTIVE_WINDOW { State::Active } else { State::Idle };
             if self.hints.insert(*id, hint) != Some(hint) {
-                out.push(Update { id: *id, state: hint, subagents: 0 });
+                out.push(Update { id: *id, state: hint, subagents: 0, claude_session: None });
             }
         }
         out
+    }
+
+    /// Each live session whose hooks named a transcript, for `usage::Tracker`.
+    /// `tick` already dropped the sessions that are gone.
+    pub fn transcripts(&self) -> Vec<(u64, PathBuf)> {
+        self.files
+            .iter()
+            .filter_map(|(id, f)| f.tracker.transcript.clone().map(|p| (*id, p)))
+            .collect()
     }
 }
 
@@ -185,7 +213,12 @@ fn read_new(path: &Path, id: u64, file: &mut FileState) -> Option<Update> {
     }
     let t = &file.tracker;
     match (changed, t.state) {
-        (true, Some(state)) => Some(Update { id, state, subagents: t.subagents }),
+        (true, Some(state)) => Some(Update {
+            id,
+            state,
+            subagents: t.subagents,
+            claude_session: t.session.clone(),
+        }),
         _ => None,
     }
 }
@@ -262,6 +295,20 @@ mod tests {
     }
 
     #[test]
+    fn the_conversation_id_and_transcript_are_picked_up_from_any_event() {
+        let mut t = Tracker::default();
+        let id = "0b9e8c1a-3f2d-4c5b-9a8e-7d6c5b4a3f2e";
+        assert!(t.apply(&format!(
+            r#"{{"hook_event_name":"SessionStart","session_id":"{id}","transcript_path":"C:/x/{id}.jsonl"}}"#
+        )));
+        assert_eq!(t.session.as_deref(), Some(id));
+        assert!(t.transcript.is_some());
+        // Not a UUID: never stored, so never put on a command line.
+        t.apply(r#"{"hook_event_name":"Stop","session_id":"a; rm -rf /"}"#);
+        assert_eq!(t.session.as_deref(), Some(id));
+    }
+
+    #[test]
     fn malformed_and_unknown_lines_change_nothing() {
         let mut t = Tracker::default();
         assert!(!t.apply("{not json"));
@@ -293,11 +340,11 @@ mod tests {
         let prompt = ev("UserPromptSubmit");
         append(&dir, 7, &format!("{prompt}\n{}", &ev("Stop")[..10]));
         let ups = w.tick(&dir, &ages);
-        assert_eq!(ups, vec![Update { id: 7, state: State::Working, subagents: 0 }]);
+        assert_eq!(ups, vec![Update { id: 7, state: State::Working, subagents: 0, claude_session: None }]);
 
         append(&dir, 7, &format!("{}\n", &ev("Stop")[10..]));
         let ups = w.tick(&dir, &ages);
-        assert_eq!(ups, vec![Update { id: 7, state: State::Done, subagents: 0 }]);
+        assert_eq!(ups, vec![Update { id: 7, state: State::Done, subagents: 0, claude_session: None }]);
 
         assert!(w.tick(&dir, &ages).is_empty(), "nothing new, nothing sent");
         let _ = fs::remove_dir_all(&dir);
@@ -318,15 +365,15 @@ mod tests {
         let dir = tmp("hint");
         let mut w = Watcher::default();
         let ups = w.tick(&dir, &[(1, Duration::from_millis(100))]);
-        assert_eq!(ups, vec![Update { id: 1, state: State::Active, subagents: 0 }]);
+        assert_eq!(ups, vec![Update { id: 1, state: State::Active, subagents: 0, claude_session: None }]);
         assert!(w.tick(&dir, &[(1, Duration::from_millis(900))]).is_empty());
         let ups = w.tick(&dir, &[(1, Duration::from_secs(5))]);
-        assert_eq!(ups, vec![Update { id: 1, state: State::Idle, subagents: 0 }]);
+        assert_eq!(ups, vec![Update { id: 1, state: State::Idle, subagents: 0, claude_session: None }]);
 
         // Once hooks speak for a session, the hint stops.
         append(&dir, 1, &format!("{}\n", ev("UserPromptSubmit")));
         let ups = w.tick(&dir, &[(1, Duration::from_millis(10))]);
-        assert_eq!(ups, vec![Update { id: 1, state: State::Working, subagents: 0 }]);
+        assert_eq!(ups, vec![Update { id: 1, state: State::Working, subagents: 0, claude_session: None }]);
         let _ = fs::remove_dir_all(&dir);
     }
 }

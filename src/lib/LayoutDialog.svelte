@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sessionsFor } from "../store/resume"
   import { untrack } from "svelte"
   import { app, commit, notify } from "../store/app.svelte"
   import { updateWorkspace } from "../store/tree"
@@ -72,7 +73,10 @@
       onclose()
       return
     }
-    const patch = { ...relayout(workspace, layout), paneTools }
+    // Cells cut off by a smaller grid take their conversations with them, so a
+    // cell that later reappears at that index starts fresh.
+    const paneSessions = sessionsFor(workspace).slice(0, count)
+    const patch = { ...relayout(workspace, layout), paneTools, paneSessions }
     commit((c) => ({ ...c, tree: updateWorkspace(c.tree, workspace.id, patch) }))
     app.activeWorkspaceId = workspace.id
     app.view = "workspace"

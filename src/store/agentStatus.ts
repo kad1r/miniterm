@@ -13,6 +13,8 @@ export interface AgentUpdate {
   id: number
   state: AgentState
   subagents: number
+  /** Claude Code's conversation id, once a hook event has named it. */
+  claudeSession?: string | null
 }
 
 export interface AgentInfo {

@@ -267,3 +267,26 @@ pub fn system_transparency() -> bool {
 pub fn system_fonts() -> Vec<String> {
     crate::system_fonts::list()
 }
+
+/// Opens a link clicked in terminal output in the default browser. Web links
+/// only; see `system::is_web_url`.
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), String> {
+    crate::system::open_url(&url)
+}
+
+/// Branch and changed-file count of the folder, or null outside a repository.
+/// Off the main thread: `git status` on a large repo takes a while.
+#[tauri::command]
+pub async fn git_status(path: String) -> Result<Option<crate::system::GitStatus>, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::system::git_status(&path))
+        .await
+        .map_err(map_err)
+}
+
+/// Whether Claude Code still has the conversation `id`, so a pane can resume it.
+#[tauri::command]
+pub fn claude_session_exists(app: AppHandle, id: String) -> Result<bool, String> {
+    let dir = prompt_log::projects_dir(&app.path().home_dir().map_err(map_err)?);
+    Ok(crate::system::claude_session_exists(&dir, &id))
+}

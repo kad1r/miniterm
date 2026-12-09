@@ -3,9 +3,11 @@
   import { Terminal } from "@xterm/xterm"
   import { FitAddon } from "@xterm/addon-fit"
   import { WebglAddon } from "@xterm/addon-webgl"
+  import { SearchAddon, type ISearchOptions } from "@xterm/addon-search"
+  import { WebLinksAddon } from "@xterm/addon-web-links"
   import "@xterm/xterm/css/xterm.css"
   import {
-    attachSession, detachSession, getBuffer, onFileDrop, resizeSession, writeSession,
+    attachSession, detachSession, getBuffer, onFileDrop, openUrl, resizeSession, writeSession,
     type FileDrop,
   } from "../ipc"
   import { clipboardAction } from "../term/clipboard"
@@ -16,7 +18,8 @@
     isClosePaneChord, isFocusNextPaneChord, isFocusPrevPaneChord, isMaximizePaneChord,
     isMinimizePaneChord,
   } from "../term/pane"
-  import { isAppShortcut } from "../term/shortcuts"
+  import { isAppShortcut, isFindChord } from "../term/shortcuts"
+  import { t } from "../i18n/locale.svelte"
   import { dropText, type ShellKind } from "../term/paths"
   import { locale } from "../i18n/locale.svelte"
   import { TERM_FONT, TERM_FONT_SIZE, TERM_THEMES } from "../term/theme"
@@ -64,6 +67,80 @@
   let fitAddon: FitAddon | null = null
   let attached: number | null = null
   let kitty: ReturnType<typeof attachKittyKeyboard> | null = null
+  let search: SearchAddon | null = null
+
+  // Find bar (Ctrl+Shift+F), the Windows Terminal way: Enter / Shift+Enter
+  // step through the matches, Esc closes and hands the keyboard back.
+  let findOpen = $state(false)
+  let findQuery = $state("")
+  let findCase = $state(false)
+  let findResult = $state<{ index: number; count: number } | null>(null)
+  let findInput = $state<HTMLInputElement | null>(null)
+
+  function findOptions(incremental: boolean): ISearchOptions {
+    const dark = theme.current === "dark"
+    return {
+      caseSensitive: findCase,
+      incremental,
+      decorations: {
+        matchBackground: dark ? "#5a4a1a" : "#ffe58a",
+        matchOverviewRuler: "#d4a72c",
+        activeMatchBackground: dark ? "#b8860b" : "#ffb020",
+        activeMatchColorOverviewRuler: "#ff8c00",
+      },
+    }
+  }
+
+  function openFind() {
+    // Whatever is selected is most likely what the user wants to find.
+    const sel = term?.getSelection()
+    if (sel && !sel.includes("\n") && sel.length <= 200) findQuery = sel
+    findOpen = true
+    queueMicrotask(() => {
+      findInput?.focus()
+      findInput?.select()
+      if (findQuery) runFind("next", true)
+    })
+  }
+
+  function closeFind() {
+    findOpen = false
+    findResult = null
+    search?.clearDecorations()
+    term?.focus()
+  }
+
+  function runFind(dir: "next" | "prev", incremental = false) {
+    if (!search) return
+    if (!findQuery) {
+      search.clearDecorations()
+      findResult = null
+      return
+    }
+    if (dir === "next") search.findNext(findQuery, findOptions(incremental))
+    else search.findPrevious(findQuery, findOptions(false))
+  }
+
+  /** Keys typed in the find box belong to it alone — bound natively for the
+   *  reason PaneHeader's rename box is: the grid's keydown listener would see
+   *  a delegated event first. */
+  function findKeys(el: HTMLInputElement) {
+    const onKey = (e: KeyboardEvent) => {
+      e.stopPropagation()
+      if (e.key === "Escape") {
+        e.preventDefault()
+        closeFind()
+      } else if (e.key === "Enter") {
+        e.preventDefault()
+        runFind(e.shiftKey ? "prev" : "next")
+      } else if (isFindChord(e)) {
+        e.preventDefault()
+        el.select()
+      }
+    }
+    el.addEventListener("keydown", onKey)
+    return { destroy: () => el.removeEventListener("keydown", onKey) }
+  }
   let noticeShown = false
   const encoder = new TextEncoder()
 
@@ -115,6 +192,11 @@
     // the app and for the WebView's own handling.
     term.attachCustomKeyEventHandler((e) => {
       if (e.type !== "keydown") return true
+      if (isFindChord(e)) {
+        e.preventDefault()
+        openFind()
+        return false
+      }
       // Font-size accelerators belong to the window handler in App.svelte, not the
       // shell, where Ctrl+- and Ctrl+0 would arrive as ordinary control input.
       if (fontAction(e) !== null) return false
@@ -160,6 +242,18 @@
     })
     fitAddon = new FitAddon()
     term.loadAddon(fitAddon)
+    search = new SearchAddon({ highlightLimit: 1000 })
+    term.loadAddon(search)
+    search.onDidChangeResults(({ resultIndex, resultCount }) => {
+      findResult = { index: resultIndex, count: resultCount }
+    })
+    // Ctrl+click opens a link, as in Windows Terminal; a plain click stays a
+    // click, so selecting text across a URL still works.
+    term.loadAddon(
+      new WebLinksAddon((event, uri) => {
+        if (event.ctrlKey || event.metaKey) void openUrl(uri).catch(() => {})
+      }),
+    )
     term.open(host)
     fit()
     // Protocol replies are terminal reports, so they take the same onData path
@@ -201,6 +295,7 @@
       term?.dispose()
       term = null
       fitAddon = null
+      search = null
       attached = null
     }
   })
@@ -332,6 +427,50 @@
 
 <div class="pane" class:dead={exitCode !== undefined}>
   <div class="host" bind:this={host}></div>
+  {#if findOpen}
+    <div class="find" role="search">
+      <input
+        bind:this={findInput}
+        bind:value={findQuery}
+        use:findKeys
+        type="text"
+        spellcheck="false"
+        placeholder={t("find.placeholder")}
+        aria-label={t("find.placeholder")}
+        oninput={() => runFind("next", true)}
+      />
+      <span class="count" aria-live="polite">
+        {#if findQuery && findResult}
+          {findResult.count === 0
+            ? t("find.none")
+            : findResult.index < 0
+              ? t("find.many", { count: findResult.count })
+              : `${findResult.index + 1}/${findResult.count}`}
+        {/if}
+      </span>
+      <button
+        type="button"
+        class:on={findCase}
+        aria-pressed={findCase}
+        title={t("find.case")}
+        aria-label={t("find.case")}
+        onclick={() => {
+          findCase = !findCase
+          runFind("next", true)
+          findInput?.focus()
+        }}>Aa</button
+      >
+      <button type="button" title={t("find.prev")} aria-label={t("find.prev")} onclick={() => runFind("prev")}>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5l3-3 3 3" /></svg>
+      </button>
+      <button type="button" title={t("find.next")} aria-label={t("find.next")} onclick={() => runFind("next")}>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" /></svg>
+      </button>
+      <button type="button" title={t("find.close")} aria-label={t("find.close")} onclick={closeFind}>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+      </button>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -350,6 +489,75 @@
     inset: 0;
     background: rgb(0 0 0 / 0.18);
     pointer-events: none;
+  }
+  .find {
+    position: absolute;
+    top: 6px;
+    right: 14px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 4px 3px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+  }
+  .find input {
+    width: 180px;
+    padding: 3px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-pane);
+    color: var(--text-1);
+    font: inherit;
+    font-size: calc(12px * var(--font-scale, 1));
+    outline: none;
+  }
+  .find input:focus {
+    border-color: var(--accent);
+  }
+  .find .count {
+    min-width: 54px;
+    padding: 0 4px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: calc(10.5px * var(--font-scale, 1));
+    text-align: center;
+    white-space: nowrap;
+  }
+  .find button {
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 3px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: calc(10.5px * var(--font-scale, 1));
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .find button:hover {
+    background: color-mix(in srgb, var(--text-1) 10%, transparent);
+    color: var(--text-1);
+  }
+  .find button.on {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .find svg {
+    width: 12px;
+    height: 12px;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
   }
   .host {
     width: 100%;

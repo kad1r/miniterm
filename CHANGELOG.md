@@ -7,6 +7,34 @@ version matches the running build, so it is also what `gh release create --notes
 should be pointed at. Keep the format — `## <version> — <date>`, `### section`,
 `- bullet`, plain paragraphs, `**bold**` and `` `code` `` inline. Nothing else is rendered.
 
+## 0.18.0 — 2026-12-09
+
+### New
+
+- **Search in a terminal.** `Ctrl+Shift+F` opens a search bar in the focused pane,
+  with a live match count, match case, and `Enter` / `Shift+Enter` to step through
+  the results.
+- **Clickable links.** `Ctrl+Click` on an `http(s)` link in terminal output opens
+  it in your browser. Other kinds of links and file paths are never opened.
+- **Claude conversations survive a restart.** When miniterm opens again, each
+  Claude pane starts with `claude --resume` on the conversation it had. Needs the
+  agent-status hook; turn it off under Settings → AI tools.
+- **Context and cost in the pane header.** A Claude pane shows how full its
+  context window is and an estimate of the conversation's cost at API list prices,
+  subagents included. On a Pro/Max plan this is not what you pay.
+- **Git in the pane header.** The workspace folder's branch, the number of changed
+  files and how far it is ahead of or behind its upstream.
+- **A chime when an agent needs you.** A short sound plays with the notification
+  when an agent waits for you or finishes. Turn it off, or test it, under
+  Settings → AI tools.
+
+### Fixes
+
+- **Terminals are see-through too.** With the window opacity below 100%, the text
+  area of every terminal stayed solid black. It now lets the backdrop show like
+  the rest of the window, and panes get a glass look: lighter hairline borders and
+  a see-through header bar.
+
 ## 0.17.0 — 2026-12-02
 
 ### New

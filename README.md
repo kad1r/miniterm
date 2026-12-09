@@ -53,6 +53,9 @@ where it left off when you come back.
 - Output is held in a 256 KB ring buffer per session on the Rust side; on return
   the screen is redrawn from that buffer
 - When a process dies the pane dims and prints an info line — Enter restarts it
+- **Claude conversations carry over a restart:** close miniterm and open it again,
+  and each Claude pane starts with `claude --resume` on the conversation it had.
+  Needs the agent-status hook; can be turned off under Settings → AI tools
 - The dot in the sidebar shows status: running / exited / stopped, and for
   agents also waiting / done-but-unseen / working (see **Agents**)
 
@@ -66,6 +69,10 @@ where it left off when you come back.
   terminal scales, not the window chrome
 - `F2` renames the selected workspace
 - `Ctrl+1` … `Ctrl+9` switch to the workspace at that position in the sidebar
+- `Ctrl+Shift+F` opens a **search bar** in the focused terminal: live match
+  count, match case, `Enter` / `Shift+Enter` for next / previous, `Esc` to close
+- **Links in terminal output are clickable:** `Ctrl+Click` opens an `http(s)` link
+  in the default browser. Other schemes and file paths are never opened
 
 **Agents**
 - Every pane gets an **agent name**, shown as a chip in its header and unique
@@ -88,7 +95,14 @@ where it left off when you come back.
   active / idle hint from their output
 - When an agent in a hidden workspace, or while miniterm is in the background,
   needs you or finishes, a **Windows notification** pops up and the taskbar
-  button flashes. Both can be turned off under Settings → AI tools
+  button flashes, along with a short **chime** (falling when it waits for you,
+  rising when it is done). Each can be turned off under Settings → AI tools
+- **Context and cost in the pane header:** a Claude pane shows how full its
+  context window is as a small meter, and what the conversation would cost at
+  API list prices (subagents included). On a Pro/Max plan that is not what you
+  pay; it is a yardstick for how heavy a conversation is
+- **Git at a glance:** the pane header shows the workspace folder's branch, how
+  many files changed and how many commits it is ahead of / behind its upstream
 
 **Task board**
 - Every workspace has its own **kanban board** — To Do, In Progress, Test and
@@ -102,7 +116,7 @@ where it left off when you come back.
   between runs. Every terminal palette follows the switch live, without tearing
   down the running shells
 - **See-through window**: lower the window opacity and the desktop shows through
-  the sidebar and the terminals, optionally blurred — see
+  the sidebar and inside the terminals themselves, optionally blurred — see
   [Settings → Appearance](#settings)
 - Turkish and English; picked from the system language on first run, changed
   under Settings → Appearance
@@ -253,7 +267,8 @@ passes, shifting from red toward green. A chime and a notification mark the end.
 **AI tools** — the commands a terminal can be opened with. The preview shows that
 the command is typed into the shell rather than passed as an argument. Below the
 list, **Agent status** installs or removes the Claude Code hook and turns the
-Windows notification and taskbar flash on or off.
+Windows notification, the taskbar flash and the chime (with a **Test** button) on
+or off, and whether Claude panes resume their conversation on the next launch.
 
 ![The AI tools tab](docs/screenshots/settings-ai-tools.png)
 
@@ -271,8 +286,10 @@ shell. Shells are discovered by scanning the disk; no need to type a path.
 terminals together; boxes and spacing stay fixed.
 
 **Window opacity** runs from 30% to 100%. Below 100% the window turns see-through:
-the sidebar, the terminals and the background let the desktop show, while
-dialogs, menus and input fields stay solid so they remain readable. The
+the sidebar, the terminals (text area included) and the background let the
+desktop show, while dialogs, menus and input fields stay solid so they remain
+readable. Panes and their header bars become tinted glass with a faint light
+edge, so they stay apart from the backdrop. The
 **background effect** decides what is seen behind it:
 
 - **Blur** (Acrylic) — whatever is behind the window, blurred

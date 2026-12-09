@@ -54,6 +54,9 @@ döndüğünüzde çıktı olduğu yerden sürer.
 - Çıktı Rust tarafında oturum başına 256 KB'lık ring buffer'da tutulur; geri
   dönüldüğünde ekran bu tampondan yeniden çizilir
 - Bir süreç ölünce panel kararır ve bilgi satırı basılır — Enter yeniden başlatır
+- **Claude konuşmaları yeniden açılışta devam eder:** miniterm'i kapatıp açınca
+  her Claude paneli `claude --resume` ile kaldığı konuşmadan başlar. Ajan durumu
+  hook'unu gerektirir; Ayarlar → AI araçları'ndan kapatılabilir
 - Kenar çubuğundaki nokta durumu gösterir: çalışıyor / kapandı / durdu; agent'lar
   için ayrıca bekliyor / bitti ama bakılmadı / çalışıyor (bkz. **Agent'lar**)
 
@@ -67,6 +70,11 @@ döndüğünüzde çıktı olduğu yerden sürer.
   kromu değil yalnız terminal ölçeklenir
 - `F2` seçili workspace'i yeniden adlandırır
 - `Ctrl+1` … `Ctrl+9` kenar çubuğunda o sıradaki workspace'e geçer
+- `Ctrl+Shift+F` odaktaki terminalde bir **arama çubuğu** açar: canlı eşleşme
+  sayısı, büyük/küçük harf duyarlılığı, sonraki / önceki için `Enter` /
+  `Shift+Enter`, kapatmak için `Esc`
+- **Terminal çıktısındaki linkler tıklanabilir:** `Ctrl+Tık` bir `http(s)`
+  linkini varsayılan tarayıcıda açar. Başka protokoller ve dosya yolları asla açılmaz
 
 **Agent'lar**
 - Her panel bir **agent adı** alır; başlıkta çip olarak görünür ve tüm
@@ -90,7 +98,14 @@ döndüğünüzde çıktı olduğu yerden sürer.
   çıktılarına göre aktif / boşta ipucu alır
 - Gizli bir workspace'teki ya da miniterm arka plandayken bir agent seni
   beklediğinde veya bitirdiğinde **Windows bildirimi** çıkar ve görev çubuğu
-  düğmesi yanıp söner. İkisi de Ayarlar → AI araçları'ndan kapatılabilir
+  düğmesi yanıp söner, kısa bir **ses** de çalar (seni beklerken inen, bitince
+  yükselen iki nota). Her biri Ayarlar → AI araçları'ndan kapatılabilir
+- **Panel başlığında context ve maliyet:** bir Claude paneli context
+  penceresinin ne kadar dolduğunu küçük bir göstergeyle ve konuşmanın API liste
+  fiyatlarıyla ne tutacağını (alt ajanlar dahil) gösterir. Pro/Max aboneliğinde
+  ödediğin tutar bu değildir; konuşmanın ne kadar ağır olduğunu gösteren bir ölçüdür
+- **Bir bakışta git:** panel başlığı workspace klasörünün branch'ini, kaç
+  dosyanın değiştiğini ve upstream'e göre kaç commit önde / geride olduğunu gösterir
 
 **Görev panosu**
 - Her workspace'in kendi **kanban panosu** vardır — başlangıçta Yapılacak, Devam
@@ -105,7 +120,7 @@ döndüğünüzde çıktı olduğu yerden sürer.
   arasında hatırlanır. Her terminal paleti anahtarı canlı izler, çalışan kabuklar
   yıkılmadan
 - **Şeffaf pencere**: pencere opaklığını düşürünce masaüstü kenar çubuğunun ve
-  terminallerin arkasından görünür, istenirse bulanık — bkz.
+  terminallerin içinden görünür, istenirse bulanık — bkz.
   [Ayarlar → Görünüm](#ayarlar)
 - Türkçe ve İngilizce; ilk açılışta sistem diline göre seçilir, Ayarlar →
   Görünüm'den değiştirilir
@@ -255,8 +270,9 @@ sesi ve bildirim haber verir.
 
 **AI araçları** — bir terminalin açılabileceği komutlar. Önizleme, komutun
 argüman olarak değil kabuğa yazılarak çalıştırıldığını gösterir. Listenin altındaki
-**Ajan durumu** bölümü Claude Code hook'unu kurar veya kaldırır; Windows bildirimini
-ve görev çubuğu yanıp sönmesini açıp kapatır.
+**Ajan durumu** bölümü Claude Code hook'unu kurar veya kaldırır; Windows bildirimini,
+görev çubuğu yanıp sönmesini ve sesi (**Dene** düğmesiyle) açıp kapatır, Claude
+panellerinin bir sonraki açılışta konuşmalarına devam edip etmeyeceğini belirler.
 
 ![AI araçları sekmesi](docs/screenshots/tr/settings-ai-tools.png)
 
@@ -273,8 +289,10 @@ Kabuklar diskten taranarak bulunur, elle yol girmek gerekmez.
 büyütür; kutular ve boşluklar sabit kalır.
 
 **Pencere opaklığı** %30 ile %100 arasında ayarlanır. %100'ün altında pencere
-şeffaflaşır: kenar çubuğu, terminaller ve arka plan masaüstünü gösterir; diyaloglar,
-menüler ve giriş alanları okunabilir kalsın diye opak kalır. Arkada ne görüneceğini
+şeffaflaşır: kenar çubuğu, terminaller (yazı alanı dahil) ve arka plan masaüstünü
+gösterir; diyaloglar, menüler ve giriş alanları okunabilir kalsın diye opak kalır.
+Paneller ve başlık çubukları, arka plandan ayrışsın diye ince açık bir kenarı olan
+renkli cama dönüşür. Arkada ne görüneceğini
 **arka plan efekti** belirler:
 
 - **Bulanık** (Acrylic) — pencerenin arkasındaki her şey, bulanıklaştırılmış

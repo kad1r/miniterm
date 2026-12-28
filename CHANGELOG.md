@@ -7,6 +7,15 @@ version matches the running build, so it is also what `gh release create --notes
 should be pointed at. Keep the format — `## <version> — <date>`, `### section`,
 `- bullet`, plain paragraphs, `**bold**` and `` `code` `` inline. Nothing else is rendered.
 
+## 0.19.0 — 2026-12-28
+
+### New
+
+- **RAM per pane.** The pane header shows how much memory everything running in
+  that pane holds: the shell, Claude, dev servers and whatever they started.
+- **miniterm's own share.** The status bar shows what miniterm itself uses without
+  the programs in the panes. Task Manager adds them all up under miniterm.
+
 ## 0.18.0 — 2026-12-09
 
 ### New

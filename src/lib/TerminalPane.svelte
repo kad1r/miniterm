@@ -2,7 +2,6 @@
   import { onMount } from "svelte"
   import { Terminal } from "@xterm/xterm"
   import { FitAddon } from "@xterm/addon-fit"
-  import { WebglAddon } from "@xterm/addon-webgl"
   import { SearchAddon, type ISearchOptions } from "@xterm/addon-search"
   import { WebLinksAddon } from "@xterm/addon-web-links"
   import "@xterm/xterm/css/xterm.css"
@@ -22,6 +21,7 @@
   import { t } from "../i18n/locale.svelte"
   import { dropText, type ShellKind } from "../term/paths"
   import { locale } from "../i18n/locale.svelte"
+  import { GpuRenderer } from "../term/gpu"
   import { TERM_FONT, TERM_FONT_SIZE, TERM_THEMES } from "../term/theme"
   import { fontAction, termFontSize } from "../store/font"
   import { fontScale } from "../store/font.svelte"
@@ -33,9 +33,10 @@
   }: {
     sessionId: number | null
     exitCode?: number | null | undefined
-    /** False while the pane's workspace is a hidden layer. The WebGL renderer
-     *  is only held while visible: WebView2 keeps ~16 live WebGL contexts, and
-     *  one per mounted pane across every open workspace runs past that. */
+    /** False while the pane is off screen: its workspace is a hidden layer, or
+     *  another pane is maximized over it. The WebGL renderer is only held while
+     *  visible: WebView2 keeps ~16 live WebGL contexts, and one per mounted pane
+     *  across every open workspace runs past that. */
     active?: boolean
     /** The pane's shell family, so a dropped path is quoted the way that
      *  shell reads it. */
@@ -68,6 +69,7 @@
   let attached: number | null = null
   let kitty: ReturnType<typeof attachKittyKeyboard> | null = null
   let search: SearchAddon | null = null
+  let gpu: GpuRenderer | null = null
 
   // Find bar (Ctrl+Shift+F), the Windows Terminal way: Enter / Shift+Enter
   // step through the matches, Esc closes and hands the keyboard back.
@@ -147,6 +149,8 @@
   /** Updates the DOM geometry only; never touches the PTY. Safe mid-drag. */
   export function fit() {
     if (!term || !fitAddon || !host?.isConnected || host.clientWidth < 2) return
+    // The cell size belongs to the renderer, so measure with the one in use.
+    gpu?.touch()
     fitAddon.fit()
   }
 
@@ -255,6 +259,7 @@
       }),
     )
     term.open(host)
+    gpu = new GpuRenderer(term, host)
     fit()
     // Protocol replies are terminal reports, so they take the same onData path
     // as xterm's own (DA, DSR): dropped while no session is attached, which
@@ -272,7 +277,10 @@
     const ro = new ResizeObserver(() => fit())
     ro.observe(host)
 
-    term.onWriteParsed(() => (dirty = true))
+    term.onWriteParsed(() => {
+      dirty = true
+      gpu?.touch()
+    })
     const snapTimer = setInterval(snapshot, SNAPSHOT_MS)
 
     // The listener registration is async, so a pane unmounted before it lands
@@ -288,7 +296,8 @@
       unlistenDrop?.()
       clearInterval(snapTimer)
       ro.disconnect()
-      disableWebgl()
+      gpu?.dispose()
+      gpu = null
       if (attached !== null) void detachSession(attached).catch(() => {})
       kitty?.dispose()
       kitty = null
@@ -300,35 +309,16 @@
     }
   })
 
-  let webgl: WebglAddon | null = null
-
-  function enableWebgl() {
-    if (webgl || !term) return
-    try {
-      const addon = new WebglAddon()
-      addon.onContextLoss(() => {
-        addon.dispose()
-        if (webgl === addon) webgl = null
-      })
-      term.loadAddon(addon)
-      webgl = addon
-    } catch {
-      // Without WebGL xterm falls back to its DOM renderer; not an error.
-    }
-  }
-
-  function disableWebgl() {
-    webgl?.dispose()
-    webgl = null
-  }
-
-  // Hold a WebGL context only while the pane is on screen; a hidden layer
-  // renders nothing, and the DOM renderer keeps its buffer intact meanwhile.
+  // A pane that comes back on screen may have been fitted meanwhile with the
+  // other renderer's cell size; tell the shell only if the grid really changed.
   $effect(() => {
     const visible = active
-    if (!term) return
-    if (visible) enableWebgl()
-    else disableWebgl()
+    if (!term || !gpu) return
+    gpu.setVisible(visible)
+    if (!visible) return
+    const { cols, rows } = term
+    fit()
+    if (term.cols !== cols || term.rows !== rows) syncSize()
   })
 
   // On a sessionId change: detach from the old one, replay the ring buffer, attach the new one.
@@ -402,10 +392,7 @@
     const translucent = transparency.translucent
     if (!term || term.options.allowTransparency === translucent) return
     term.options.allowTransparency = translucent
-    if (webgl) {
-      disableWebgl()
-      enableWebgl()
-    }
+    gpu?.reload()
   })
 
   /** The palette for the current theme; with a see-through window its

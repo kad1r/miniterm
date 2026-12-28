@@ -365,7 +365,7 @@
           bind:this={panes[cell.index]}
           sessionId={sessionIds[cell.index] ?? null}
           exitCode={exitCodes[cell.index]}
-          {active}
+          active={active && (maximized === null || maximized === cell.index)}
           {shell}
           onrestart={() => onrestart(cell.index)}
           onsnapshot={(lines) => {

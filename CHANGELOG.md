@@ -7,6 +7,20 @@ version matches the running build, so it is also what `gh release create --notes
 should be pointed at. Keep the format — `## <version> — <date>`, `### section`,
 `- bullet`, plain paragraphs, `**bold**` and `` `code` `` inline. Nothing else is rendered.
 
+## 0.19.1 — 2026-12-28
+
+### Improvements
+
+- **Less graphics memory.** A pane with no output for a minute, that you are not
+  using, gives its graphics memory back and takes it again on the next output,
+  click or hover. Panes hidden under a maximized one no longer hold any.
+
+### Fixes
+
+- Graphics memory of panes in background workspaces is now released right away.
+- A pane resized while it was hidden gets the right number of columns when it
+  comes back on screen.
+
 ## 0.19.0 — 2026-12-28
 
 ### New

@@ -106,6 +106,8 @@ döndüğünüzde çıktı olduğu yerden sürer.
   ödediğin tutar bu değildir; konuşmanın ne kadar ağır olduğunu gösteren bir ölçüdür
 - **Bir bakışta git:** panel başlığı workspace klasörünün branch'ini, kaç
   dosyanın değiştiğini ve upstream'e göre kaç commit önde / geride olduğunu gösterir
+- **Panel başına RAM:** başlık, panelde çalışan her şeyin ne kadar bellek
+  tuttuğunu; durum çubuğu ise bunlar hariç miniterm'in kendi payını gösterir (Windows)
 
 **Görev panosu**
 - Her workspace'in kendi **kanban panosu** vardır — başlangıçta Yapılacak, Devam

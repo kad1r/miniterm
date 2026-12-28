@@ -103,6 +103,8 @@ where it left off when you come back.
   pay; it is a yardstick for how heavy a conversation is
 - **Git at a glance:** the pane header shows the workspace folder's branch, how
   many files changed and how many commits it is ahead of / behind its upstream
+- **RAM per pane:** the header shows how much memory everything running in the
+  pane holds, and the status bar shows miniterm's own share without them (Windows)
 
 **Task board**
 - Every workspace has its own **kanban board** — To Do, In Progress, Test and

@@ -124,6 +124,16 @@ describe("PaneHeader", () => {
     expect(render({ agent, hasTool: true }).target.querySelector(".state.active")).not.toBeNull()
   })
 
+  it("shows the pane's RAM only while its shell is alive", () => {
+    expect(render({ memoryMb: 350 }).target.querySelector(".ram")!.textContent).toBe("350 MB")
+    unmount(app!)
+    app = null
+    expect(render({ memoryMb: 350, dead: true }).target.querySelector(".ram")).toBeNull()
+    unmount(app!)
+    app = null
+    expect(render().target.querySelector(".ram")).toBeNull()
+  })
+
   it("shows no state on a dead pane", () => {
     const { target } = render({ dead: true, agent: { state: "done", subagents: 0, unread: true } })
     expect(target.querySelector(".state")).toBeNull()

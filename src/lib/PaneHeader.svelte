@@ -2,6 +2,7 @@
   import { t } from "../i18n/locale.svelte"
   import type { AgentInfo } from "../store/agentStatus"
   import type { GitInfo } from "../store/git"
+  import { formatMb } from "../store/memory"
   import {
     contextPercent, contextWindow, costOf, formatTokens, formatUsd, type AgentUsage,
   } from "../store/usage"
@@ -11,7 +12,7 @@
    *  grid has more than one pane — minimize, maximize and close. */
   let {
     index, name, folderName, path, dead, agent, hasTool = false, closable, maximized,
-    canIntroduce, git = null, usage,
+    canIntroduce, git = null, usage, memoryMb,
     onrename, onrenamedone, onintroduce, onminimize, onmaximize, onclose,
   }: {
     index: number
@@ -24,6 +25,8 @@
     git?: GitInfo | null
     /** Token usage of the Claude conversation running in this pane. */
     usage?: AgentUsage
+    /** RAM held by everything running in this pane, in MB. */
+    memoryMb?: number
     /** The active/idle hint only means something when an AI tool runs here;
      *  for a bare shell it would just flicker with every command. */
     hasTool?: boolean
@@ -142,6 +145,9 @@
     >
       ≈{formatUsd(cost.usd)}
     </span>
+  {/if}
+  {#if !dead && memoryMb}
+    <span class="ram" title={t("memory.pane")}>{formatMb(memoryMb)}</span>
   {/if}
   <div class="pane-loc" title={path}>
     <span class="pane-name">{folderName}</span>
@@ -346,7 +352,8 @@
     color: var(--text-3);
   }
   .meter,
-  .cost {
+  .cost,
+  .ram {
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;

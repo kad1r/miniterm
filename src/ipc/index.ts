@@ -10,6 +10,7 @@ import type { Config, LoadResult, ShellInfo } from "../store/types";
 import type { AgentUpdate } from "../store/agentStatus";
 import type { AgentUsage } from "../store/usage";
 import type { GitStatusRaw } from "../store/git";
+import type { MemoryUsage } from "../store/memory";
 import type { Backdrop } from "../store/transparency";
 import { closeSequence } from "./close";
 
@@ -178,6 +179,11 @@ export function openUrl(url: string): Promise<void> {
 /** `git status` of a folder, or null outside a repository. */
 export function gitStatus(path: string): Promise<GitStatusRaw | null> {
   return invoke<GitStatusRaw | null>("git_status", { path });
+}
+
+/** RAM per session and for miniterm itself, or null where unsupported. */
+export function memoryUsage(): Promise<MemoryUsage | null> {
+  return invoke<MemoryUsage | null>("memory_usage");
 }
 
 /** Whether Claude Code still has the conversation, so `--resume` can work. */

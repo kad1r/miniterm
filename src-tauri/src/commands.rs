@@ -284,6 +284,17 @@ pub async fn git_status(path: String) -> Result<Option<crate::system::GitStatus>
         .map_err(map_err)
 }
 
+/// RAM held by each session's process tree and by miniterm itself.
+#[tauri::command]
+pub async fn memory_usage(
+    state: State<'_, AppState>,
+) -> Result<Option<crate::memory::MemoryUsage>, String> {
+    let sessions = state.sessions.root_pids();
+    tauri::async_runtime::spawn_blocking(move || crate::memory::usage(&sessions))
+        .await
+        .map_err(map_err)
+}
+
 /// Whether Claude Code still has the conversation `id`, so a pane can resume it.
 #[tauri::command]
 pub fn claude_session_exists(app: AppHandle, id: String) -> Result<bool, String> {

@@ -12,6 +12,8 @@
   import { applyFontAction, fontScale, initFontScale } from "./store/font.svelte"
   import { initTheme } from "./store/theme.svelte"
   import { refreshGit, startGitPolling } from "./store/git.svelte"
+  import { formatMb } from "./store/memory"
+  import { memory, startMemoryPolling } from "./store/memory.svelte"
   import { initSidebarFonts } from "./store/sidebarFont.svelte"
   import { initTransparency } from "./store/transparency.svelte"
   import { TERM_FONT_SIZE } from "./term/theme"
@@ -50,6 +52,7 @@
     void runCheck(true)
     // Lives as long as the window; an async onMount cannot hand back a cleanup.
     startGitPolling(() => (app.view === "workspace" ? activeWs?.path ?? null : null))
+    startMemoryPolling()
     await Promise.all([exits, agents, usage])
   })
 
@@ -244,6 +247,9 @@
           <span>{t("statusbar.sessions", { n: sessionCount })} · {t("statusbar.running", { n: runningCount })}</span>
         {/if}
         <div class="sb-spacer"></div>
+        {#if memory.app !== null}
+          <span title={t("memory.app")}>miniterm {formatMb(memory.app)}</span>
+        {/if}
         <span>{fontPx} px</span>
         <span class="sb-strong">{locale.current.toUpperCase()}</span>
       </footer>

@@ -80,6 +80,8 @@ struct Session {
     /// Separate killer handle so `kill()` never needs to acquire the child
     /// mutex — which the exit-watcher thread holds while blocking in `wait()`.
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
+    /// The shell's process id, read at spawn for the same reason.
+    pid: Option<u32>,
     buffer: Arc<Mutex<RingBuffer>>,
     /// Used by the initial-command thread only.
     #[allow(dead_code)]
@@ -151,6 +153,14 @@ impl SessionManager {
             .collect()
     }
 
+    /// Every session with its shell's process id, the root of the pane's tree.
+    pub fn root_pids(&self) -> Vec<(SessionId, u32)> {
+        lock_recover(self.sessions.lock())
+            .iter()
+            .filter_map(|(id, s)| Some((*id, s.pid?)))
+            .collect()
+    }
+
     pub fn set_exit_handler(&self, f: impl Fn(SessionId, Option<i32>) + Send + Sync + 'static) {
         *lock_recover(self.on_exit.lock()) = Some(Arc::new(f));
     }
@@ -193,6 +203,7 @@ impl SessionManager {
         // Clone the killer BEFORE wrapping child in Arc<Mutex> so we have a
         // separate handle that does not need the child mutex to call kill().
         let killer = child.clone_killer();
+        let pid = child.process_id();
 
         let mut reader = pair
             .master
@@ -428,6 +439,7 @@ impl SessionManager {
                 writer,
                 child,
                 killer,
+                pid,
                 buffer,
                 saw_output,
                 sink,

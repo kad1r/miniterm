@@ -3,6 +3,7 @@ pub mod agents;
 pub mod chrome;
 pub mod claude_hooks;
 pub mod config;
+pub mod memory;
 pub mod prompt_log;
 pub mod pty;
 pub mod shell;
@@ -119,6 +120,7 @@ pub fn run() {
             commands::system_transparency,
             commands::open_url,
             commands::git_status,
+            commands::memory_usage,
             commands::claude_session_exists,
         ])
         .run(tauri::generate_context!())

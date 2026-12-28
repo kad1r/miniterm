@@ -9,6 +9,7 @@
   } from "../term/pane"
   import { agentOf, shellFor, usageOf, type MinimizedPane } from "../store/sessions.svelte"
   import { git } from "../store/git.svelte"
+  import { memory } from "../store/memory.svelte"
   import { shellKind } from "../term/paths"
   import { basename } from "../store/tree"
   import { t } from "../i18n/locale.svelte"
@@ -342,6 +343,7 @@
         dead={exitCodes[cell.index] !== undefined}
         {agent}
         usage={usageOf(sessionIds[cell.index])}
+        memoryMb={memory.bySession[sessionIds[cell.index] ?? -1]}
         git={git.byPath[workspace.path] ?? null}
         hasTool={toolsFor(workspace)[cell.index] != null}
         {closable}
